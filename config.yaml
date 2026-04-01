@@ -1,0 +1,30 @@
+app:
+  host: "0.0.0.0"
+  port: 8080
+
+database:
+  customer:
+    # Docker: use service name "mysql80"
+    # Local: use "localhost"
+    host: "${DB_CUSTOMER_HOST:-localhost}"
+    port: 3306
+    user: "root"
+    password: "password"
+    name: "customer_db"
+    driver: "mysql80"
+    max_open_conns: 25
+    max_idle_conns: 5
+    conn_max_lifetime: 5m
+
+  purchase:
+    # Docker: use service name "mysql57"
+    # Local: use "localhost"
+    host: "${DB_PURCHASE_HOST:-localhost}"
+    port: 3306
+    user: "root"
+    password: "password"
+    name: "purchase_db"
+    driver: "mysql57"
+    max_open_conns: 25
+    max_idle_conns: 5
+    conn_max_lifetime: 5m

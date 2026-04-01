@@ -1,0 +1,65 @@
+services:
+  mysql80:
+    image: mysql:8.0
+    container_name: poc-mysql80-customer
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: customer_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql80_data:/var/lib/mysql
+      - ./migrations/01_db1_customer.sql:/docker-entrypoint-initdb.d/01_customer.sql:ro
+    command: --default-authentication-plugin=mysql_native_password
+    platform: linux/amd64
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-ppassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mysql57:
+    image: mysql:5.7
+    container_name: poc-mysql57-purchase
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: purchase_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql57_data:/var/lib/mysql
+      - ./migrations/02_db2_purchase.sql:/docker-entrypoint-initdb.d/02_purchase.sql:ro
+    platform: linux/amd64
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-ppassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: src/api/Dockerfile
+    container_name: poc-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql80:
+        condition: service_healthy
+      mysql57:
+        condition: service_healthy
+    environment:
+      CONFIG_PATH: /app/config.yaml
+      DB_CUSTOMER_HOST: mysql80
+      DB_PURCHASE_HOST: mysql57
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql80_data:
+  mysql57_data:
